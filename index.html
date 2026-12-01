@@ -13,7 +13,23 @@
 // 公開時に公式LINE友だち追加URLを入力してください（例：https://lin.ee/...）
 const LINE_FRIEND_URL = 'https://lin.ee/6QaO4J9';
 const questions=[{text:'新しい技術を覚えると、もっと難しいことにも挑戦したくなる。',type:'on'},{text:'毎月の技術売上目標は、必ず達成したいと思う。',type:'cyan'},{text:'お客様の満足度や客単価を高めるため、新しい提案を考えることが好き。',type:'on'},{text:'売上目標を達成するために、日々の行動や数字を自分で管理することが好き。',type:'cyan'},{text:'できるだけ早く技術や提案力を高め、美容師として成長したい。',type:'on'},{text:'自分で決めた売上目標を達成することに、大きな喜びを感じる。',type:'cyan'},{text:'目先の売上成果よりも、新しい技術や提案への挑戦を優先したい。',type:'on'}];
-function trackRecruitEvent(eventName,parameters){if(typeof window.gtag==='function'){window.gtag('event',eventName,{...parameters,entry_source:new URLSearchParams(location.search).get('utm_source')||'direct',entry_medium:new URLSearchParams(location.search).get('utm_medium')||'none',entry_campaign:new URLSearchParams(location.search).get('utm_campaign')||'none'})}}const entryParams=new URLSearchParams(window.location.search);
+function trackRecruitEvent(eventName,parameters){if(typeof window.gtag==='function'){window.gtag('event',eventName,{...parameters,entry_source:new URLSearchParams(location.search).get('utm_source')||'direct',entry_medium:new URLSearchParams(location.search).get('utm_medium')||'none',entry_campaign:new URLSearchParams(location.search).get('utm_campaign')||'none'})}}// Delay navigation briefly so GA4 can transmit the click event. Always navigate even if analytics is blocked.
+function navigateWithRecruitTracking(event,eventName,parameters){
+  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  const link=event.currentTarget;
+  const destination=link.href;
+  if(!destination)return;
+  event.preventDefault();
+  let navigated=false;
+  const navigate=()=>{if(navigated)return;navigated=true;window.location.assign(destination)};
+  const fallback=setTimeout(navigate,450);
+  if(typeof window.gtag==='function'){
+    try{
+      trackRecruitEvent(eventName,{...parameters,event_callback:()=>{clearTimeout(fallback);navigate()},event_timeout:400});
+    }catch(error){clearTimeout(fallback);navigate()}
+  }else{clearTimeout(fallback);navigate()}
+}
+const entryParams=new URLSearchParams(window.location.search);
 const isRejobEntry=entryParams.get('utm_source')==='rejob' && entryParams.get('utm_medium')==='scout';
 const entrySource=entryParams.get('utm_source')||'direct';
 const entryMedium=entryParams.get('utm_medium')||'none';
@@ -27,7 +43,7 @@ const showOnOwner=(type==='on'||type==='both');
 $('ownerJump').classList.toggle('hidden',!showOnOwner);
 $('ownerSection').classList.toggle('hidden',!showOnOwner);$('lineBox').classList.toggle('hidden',showOnOwner);$('onRecruitLink').classList.toggle('hidden',!showOnOwner);
 $('ownerJump').textContent=type==='both'?'on・徳安代表のメッセージ全文を見る →':'徳安代表のメッセージ全文を見る →';
-$('onScore').textContent=on;$('cyanScore').textContent=cyan;$('lineCopy').textContent=audience==='new'?'先輩美容師の成長ストーリーや教育環境、サロンの日常をLINEでお届けします。':'スタッフの働き方や収入・キャリアの実例、最新の採用情報をLINEでお届けします。';if(/^https:\/\//.test(LINE_FRIEND_URL)){$('lineBtn').disabled=false;$('lineBtn').classList.remove('disabled');$('lineBtn').classList.add('primary');$('lineBtn').textContent='LINEで採用情報を受け取る →';$('lineBtn').onclick=()=>{trackRecruitEvent('line_click',{audience_type:audience,result_type:type,entry_source:entrySource,entry_medium:entryMedium})};$('lineNotice').textContent='登録は任意です。応募を急ぐ必要はありません。'}}$('ownerJump').addEventListener('click',()=>{trackRecruitEvent('owner_message_view',{audience_type:audience,result_type:type,placement:'wix_full_message',entry_source:entrySource,entry_medium:entryMedium})});
-$('ownerLineBtn').onclick=()=>{trackRecruitEvent('line_click',{audience_type:audience,result_type:type,placement:'owner_message',entry_source:entrySource,entry_medium:entryMedium})};
+$('onScore').textContent=on;$('cyanScore').textContent=cyan;$('lineCopy').textContent=audience==='new'?'先輩美容師の成長ストーリーや教育環境、サロンの日常をLINEでお届けします。':'スタッフの働き方や収入・キャリアの実例、最新の採用情報をLINEでお届けします。';if(/^https:\/\//.test(LINE_FRIEND_URL)){$('lineBtn').disabled=false;$('lineBtn').classList.remove('disabled');$('lineBtn').classList.add('primary');$('lineBtn').textContent='LINEで採用情報を受け取る →';$('lineBtn').onclick=(event)=>{navigateWithRecruitTracking(event,'line_click',{audience_type:audience,result_type:type,placement:'line_box'})};$('lineNotice').textContent='登録は任意です。応募を急ぐ必要はありません。'}}$('ownerJump').addEventListener('click',()=>{trackRecruitEvent('owner_message_view',{audience_type:audience,result_type:type,placement:'wix_full_message',entry_source:entrySource,entry_medium:entryMedium})});
+$('ownerLineBtn').onclick=(event)=>{navigateWithRecruitTracking(event,'line_click',{audience_type:audience,result_type:type,placement:'owner_message'})};
 $('onRecruitLink').addEventListener('click',()=>{trackRecruitEvent('recruit_lp_click',{audience_type:audience,result_type:($('resultType').textContent==='onタイプ'?'on':'both'),destination:'on',placement:'diagnosis_result'})});$('restart').onclick=()=>{answers=[];show('intro')};
 </script></body></html>
